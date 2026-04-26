@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Placed – Swadesh</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.page{display:block;animation:fadeIn .3s ease}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="index.html">
+    <div class="nav-logo-icon">🍛</div>
+    Swadesh
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">Home</a>
+    <a class="nav-link" href="restaurants.html">Restaurants</a>
+    <a class="nav-link" href="contact.html">Contact</a>
+  </div>
+</nav>
+
+<div id="app">
+<div class="page" id="page-success">
+  <div class="success-page">
+    <div class="success-icon">✓</div>
+    <div class="success-title">Order Placed! 🎉</div>
+    <div class="success-sub">Your food is being prepared with love. You'll get a confirmation on your phone shortly.</div>
+    <div class="track-card">
+      <div style="font-weight:600;margin-bottom:16px;font-size:14px">Order #SWD<span id="order-id"></span></div>
+      <div class="track-steps">
+        <div class="track-step"><div class="track-dot done">✓</div><div class="track-label">Order Confirmed</div></div>
+        <div class="track-step"><div class="track-dot active">👨‍🍳</div><div class="track-label">Preparing</div></div>
+        <div class="track-step"><div class="track-dot">🛵</div><div class="track-label">Out for Delivery</div></div>
+        <div class="track-step"><div class="track-dot">🏠</div><div class="track-label">Delivered</div></div>
+      </div>
+    </div>
+    <a href="index.html" class="btn-primary btn-nav" style="padding:12px 32px;font-size:15px;display:inline-block">Back to Home</a>
+  </div>
+</div>
+</div>
+
+<script>
+// Load order ID from sessionStorage
+const orderId = sessionStorage.getItem('swadesh_order_id') || Math.floor(Math.random() * 900000 + 100000);
+document.getElementById('order-id').textContent = orderId;
+sessionStorage.removeItem('swadesh_order_id');
+</script>
+</body>
+</html>

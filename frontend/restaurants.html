@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurants – Swadesh</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.page{display:block;animation:fadeIn .3s ease}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="index.html">
+    <div class="nav-logo-icon">🍛</div>
+    Swadesh
+  </a>
+  <div class="nav-search">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="flex-shrink:0;color:var(--text3)"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <input id="nav-search-input" type="text" placeholder="Search restaurants or dishes..." oninput="handleNavSearch(this.value)">
+  </div>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">Home</a>
+    <a class="nav-link active" href="restaurants.html">Restaurants</a>
+    <a class="nav-link" href="contact.html">Contact</a>
+  </div>
+  <div class="nav-right">
+    <button class="city-sel" onclick="toggleCityModal()">
+      <svg width="14" height="16" viewBox="0 0 14 16" fill="none"><path d="M7 0C4.24 0 2 2.24 2 5c0 4 5 10 5 10s5-6 5-10c0-2.76-2.24-5-5-5zm0 7a2 2 0 110-4 2 2 0 010 4z" fill="currentColor"/></svg>
+      <span id="city-label">Delhi</span>
+    </button>
+    <div id="auth-btns" style="display:flex;gap:8px">
+      <button class="btn-nav btn-outline" onclick="openAuth('login')">Login</button>
+      <button class="btn-nav btn-primary" onclick="openAuth('signup')">Sign Up</button>
+    </div>
+    <div id="profile-area" class="profile-wrap" style="display:none">
+      <button class="profile-btn" onclick="toggleProfileMenu()">
+        <div class="profile-avatar" id="profile-avatar">U</div>
+        <span id="profile-name">User</span>
+        <svg width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <div class="profile-dropdown" id="profile-dropdown">
+        <a class="profile-dd-item">My Orders</a>
+        <a class="profile-dd-item">Profile</a>
+        <a class="profile-dd-item danger" onclick="logout()">Logout</a>
+      </div>
+    </div>
+    <button class="cart-btn" onclick="toggleCart()">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1 1h2.5l2 9h9l2-6.5H5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="14.5" r="1" fill="currentColor"/><circle cx="13.5" cy="14.5" r="1" fill="currentColor"/></svg>
+      <span class="cart-count" id="cart-count" style="display:none">0</span>
+    </button>
+  </div>
+</nav>
+
+<div id="app">
+<div class="page" id="page-restaurants">
+  <div class="section">
+    <div class="section-inner">
+      <div class="section-head" style="flex-wrap:wrap;gap:12px">
+        <div class="section-title">Restaurants in <span id="rest-page-city">Delhi</span></div>
+      </div>
+      <div class="filter-bar" id="rest-filters">
+        <span style="font-size:14px;font-weight:500;color:var(--text2)">Filter:</span>
+        <div class="filter-chip active" onclick="filterRestaurants('All',this)">All</div>
+        <div class="filter-chip" onclick="filterRestaurants('Indian',this)">Indian</div>
+        <div class="filter-chip" onclick="filterRestaurants('Chinese',this)">Chinese</div>
+        <div class="filter-chip" onclick="filterRestaurants('Italian',this)">Italian</div>
+        <div class="filter-chip" onclick="filterRestaurants('Fast Food',this)">Fast Food</div>
+        <div class="filter-chip" onclick="filterRestaurants('Desserts',this)">Desserts</div>
+        <span style="margin-left:auto"></span>
+        <select class="sort-sel" onchange="sortRestaurants(this.value)">
+          <option value="">Sort by</option>
+          <option value="rating">Rating</option>
+          <option value="time">Delivery Time</option>
+        </select>
+      </div>
+      <div class="rest-grid" id="rest-page-grid"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- CART OVERLAY & DRAWER -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-header">
+    <h3>Your Cart 🛒</h3>
+    <button class="cart-close" onclick="toggleCart()">×</button>
+  </div>
+  <div class="cart-body" id="cart-body"></div>
+  <div class="cart-footer" id="cart-footer" style="display:none">
+    <div class="cart-subtotal"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+    <div class="cart-subtotal"><span>Delivery</span><span style="color:var(--red)">FREE</span></div>
+    <div class="cart-total"><span>Total</span><span id="cart-total-price" style="color:var(--red)">₹0</span></div>
+    <button class="checkout-btn" onclick="goCheckout()">Proceed to Checkout →</button>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal" style="position:relative">
+    <button class="modal-close-btn" onclick="closeAuth()">×</button>
+    <div class="modal-header">
+      <div class="modal-logo">Swadesh</div>
+      <div class="modal-title" id="auth-title">Welcome back!</div>
+      <div class="modal-sub" id="auth-sub">Login to your account</div>
+    </div>
+    <div class="modal-body" id="auth-body"></div>
+  </div>
+</div>
+
+<!-- CITY DROPDOWN -->
+<div id="city-modal" class="city-modal"></div>
+<div id="city-backdrop" style="display:none;position:fixed;inset:0;z-index:1400" onclick="closeCityModal()"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="toast-icon">✓</span><span id="toast-msg"></span></div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">🍛 Swadesh</div>
+        <div class="footer-tagline">India's most loved food delivery platform. Fresh, fast, and always delicious.</div>
+        <div class="footer-social">
+          <a class="social-btn">📸</a><a class="social-btn">🐦</a><a class="social-btn">👍</a><a class="social-btn">▶</a>
+        </div>
+      </div>
+      <div><h4>Company</h4><a class="footer-link">About Us</a><a class="footer-link">Careers</a><a class="footer-link">Blog</a></div>
+      <div><h4>Help</h4><a class="footer-link" href="contact.html">Contact Us</a><a class="footer-link">FAQs</a><a class="footer-link">Privacy Policy</a></div>
+      <div><h4>Partner</h4><a class="footer-link">List Your Restaurant</a><a class="footer-link">Delivery Partners</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 Swadesh Technologies Pvt. Ltd. All rights reserved.</span>
+      <span>Made with ❤️ in India 🇮🇳</span>
+    </div>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+state.page = 'restaurants';
+
+// Check for URL params (from search/cuisine filter on home page)
+const params = new URLSearchParams(window.location.search);
+if (params.get('cuisine')) {
+  state.restFilter = params.get('cuisine');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.profile-wrap')) document.getElementById('profile-dropdown').classList.remove('open');
+});
+document.getElementById('auth-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('auth-modal')) closeAuth();
+});
+
+function renderRestaurantsPage() {
+  document.getElementById('rest-page-city').textContent = state.city;
+  document.getElementById('city-label').textContent = state.city;
+  renderRestGrid();
+}
+
+function renderRestGrid() {
+  let rests = RESTAURANTS[state.city];
+  if (state.restFilter !== 'All') {
+    rests = rests.filter(r => r.cuisine.includes(state.restFilter));
+  }
+  const el = document.getElementById('rest-page-grid');
+  if (!rests.length) {
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🍽️</div><div class="empty-title">No restaurants found</div><div class="empty-sub">Try a different filter or city</div></div>`;
+    return;
+  }
+  el.innerHTML = rests.map(r => restCard(r)).join('');
+}
+
+function filterRestaurants(cuisine, btn) {
+  state.restFilter = cuisine;
+  document.querySelectorAll('#rest-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderRestGrid();
+}
+
+function sortRestaurants(by) {
+  let rests = [...RESTAURANTS[state.city]];
+  if (by === 'rating') rests.sort((a, b) => b.rating - a.rating);
+  if (by === 'time') rests.sort((a, b) => parseInt(a.time) - parseInt(b.time));
+  document.getElementById('rest-page-grid').innerHTML = rests.map(r => restCard(r)).join('');
+}
+
+function handleNavSearch(val) {
+  if (!val.trim()) { renderRestGrid(); return; }
+  const query = val.toLowerCase();
+  let rests = RESTAURANTS[state.city].filter(r =>
+    r.name.toLowerCase().includes(query) || r.cuisine.toLowerCase().includes(query)
+  );
+  const el = document.getElementById('rest-page-grid');
+  if (!rests.length) {
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-title">No results found</div><div class="empty-sub">Try a different search</div></div>`;
+  } else {
+    el.innerHTML = rests.map(r => restCard(r)).join('');
+  }
+}
+
+// Override restCard to link to menu.html
+function restCard(r) {
+  return `
+    <div class="rest-card" onclick="window.location.href='menu.html?id=${r.id}'">
+      <div class="rest-img-wrap">
+        <img src="${r.img}" alt="${r.name}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&q=80'">
+        ${r.badge ? `<div class="rest-badge ${r.badge === '20% OFF' || r.badge === '30% OFF' ? 'off' : ''}">${r.badge}</div>` : ''}
+      </div>
+      <div class="rest-body">
+        <div class="rest-name">${r.name}</div>
+        <div class="rest-meta">
+          <span class="rest-rating">⭐ ${r.rating}</span>
+          <span class="rest-dot">•</span>
+          <span class="rest-time">🕐 ${r.time} min</span>
+          <span class="rest-dot">•</span>
+          <span class="rest-cuisine">${r.cuisine}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function selectCity(city) {
+  state.city = city;
+  state.restFilter = 'All';
+  document.querySelectorAll('#city-label, #rest-page-city').forEach(el => { el.textContent = city; });
+  closeCityModal();
+  document.querySelectorAll('#rest-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  const allChip = document.querySelector('#rest-filters .filter-chip');
+  if (allChip) allChip.classList.add('active');
+  renderRestaurantsPage();
+  showToast('📍 Location set to ' + city);
+}
+
+function goCheckout() {
+  if (!state.user) { openAuth('login'); showToast('Please login to continue'); return; }
+  toggleCart();
+  window.location.href = 'checkout.html';
+}
+
+// ✅ All functions (including restCard override) are defined above before this runs
+if (params.get('q')) {
+  document.getElementById('nav-search-input').value = params.get('q');
+}
+
+renderRestaurantsPage();
+
+if (params.get('q')) {
+  handleNavSearch(params.get('q'));
+}
+</script>
+</body>
+</html>

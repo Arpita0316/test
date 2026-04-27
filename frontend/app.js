@@ -52,12 +52,19 @@ function findDish(id) {
   return null;
 }
 
+// Persist cart to localStorage so checkout.html can read it
+function saveCart() {
+  try { localStorage.setItem('swadesh_cart', JSON.stringify(state.cart)); }
+  catch(e) { console.warn('saveCart error:', e); }
+}
+
 function addToCart(dishId) {
   const dish = findDish(dishId);
   if (!dish) return;
   const existing = state.cart.find(c => c.id === dishId);
   if (existing) { existing.qty++; }
   else { state.cart.push({ ...dish, qty: 1 }); }
+  saveCart();
   updateCartUI();
   refreshMenuItemUI(dishId);
   showToast(`${dish.name} added to cart`);
@@ -68,6 +75,7 @@ function decrementCart(dishId) {
   if (idx === -1) return;
   state.cart[idx].qty--;
   if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+  saveCart();
   updateCartUI();
   refreshMenuItemUI(dishId);
 }
@@ -325,6 +333,9 @@ function loginUser(name, email) {
 
 function logout() {
   state.user = null;
+  state.cart = [];
+  saveCart();
+  updateCartUI();
   document.getElementById('auth-btns').style.display = 'flex';
   document.getElementById('profile-area').style.display = 'none';
   document.getElementById('profile-dropdown').classList.remove('open');

@@ -1,6 +1,5 @@
 const express = require('express');
 const router = express.Router();
-console.log('2.5 All user keys:', Object.keys(user._doc));
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { body, validationResult } = require('express-validator');

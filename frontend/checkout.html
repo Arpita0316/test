@@ -7,7 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+   
     :root {
       --saffron: #E8640A;
       --saffron-light: #FFF4EC;
@@ -382,59 +382,86 @@
 </div>
 
 <script>
-  // Read cart from localStorage (set by your main app.js)
+  // ── Cart normaliser ──────────────────────────────────────────────
+  // Accepts any item shape your app.js / restaurant pages produce and
+  // maps it to the three fields this page needs: name, qty, price, img.
+  function normaliseItem(raw) {
+    return {
+      // name: accept 'name', 'title', 'dishName', 'itemName'
+      name:  raw.name || raw.title || raw.dishName || raw.itemName || 'Item',
+      // qty: accept 'qty', 'quantity', 'count', default 1
+      qty:   Number(raw.qty ?? raw.quantity ?? raw.count ?? 1),
+      // price: accept 'price', 'rate', 'unitPrice', 'cost'
+      price: Number(raw.price ?? raw.rate ?? raw.unitPrice ?? raw.cost ?? 0),
+      // img: accept 'img', 'image', 'photo', 'thumbnail', 'imgUrl'
+      img:   raw.img || raw.image || raw.photo || raw.thumbnail || raw.imgUrl || '',
+      // keep original fields too (needed for backend payload)
+      ...raw,
+    };
+  }
+
+  // ── Load cart from localStorage ──────────────────────────────────
   let cart = [];
   try {
     const stored = localStorage.getItem('swadesh_cart');
-    if (stored) cart = JSON.parse(stored);
-  } catch(e) {}
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      // Support both array-of-items and {items:[...]} shapes
+      const raw = Array.isArray(parsed) ? parsed : (parsed.items || []);
+      cart = raw.map(normaliseItem).filter(i => i.qty > 0);
+    }
+  } catch(e) { console.warn('Cart parse error:', e); }
 
-  // Fallback sample data if cart is empty
-  if (!cart.length) {
-    cart = [
-      { name: 'Butter Chicken', qty: 2, price: 280, img: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=100&q=60' },
-      { name: 'Garlic Naan', qty: 3, price: 45, img: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=100&q=60' },
-      { name: 'Mango Lassi', qty: 1, price: 80, img: 'https://images.unsplash.com/photo-1626201208294-0b09e6a2b37e?w=100&q=60' },
-    ];
-  }
+  // Show a helpful empty-state (no hidden hardcoded fallback items)
+  // so developers immediately notice if cart integration is broken.
 
   let promoDiscount = 0;
   const DELIVERY_FEE = 40;
+  const FALLBACK_IMG = 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=100&q=60';
 
   function renderSummary() {
     const el = document.getElementById('summary-items');
-    el.innerHTML = cart.length ? cart.map(item => `
-      <div class="summary-item">
-        <img class="summary-item-img" src="${item.img}" alt="${item.name}" onerror="this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=100&q=60'"/>
-        <div style="flex:1">
-          <div class="summary-item-name">${item.name}</div>
-          <div class="summary-item-qty">× ${item.qty}</div>
+    if (!cart.length) {
+      el.innerHTML = `<div style="text-align:center;color:var(--text3);padding:24px 0;font-size:14px">
+        🛒 Your cart is empty.<br/><a href="index.html" style="color:var(--saffron);font-weight:600;text-decoration:none">Browse restaurants →</a>
+      </div>`;
+    } else {
+      el.innerHTML = cart.map(item => `
+        <div class="summary-item">
+          <img class="summary-item-img"
+               src="${item.img || FALLBACK_IMG}"
+               alt="${item.name}"
+               onerror="this.src='${FALLBACK_IMG}'"/>
+          <div style="flex:1">
+            <div class="summary-item-name">${item.name}</div>
+            <div class="summary-item-qty">× ${item.qty}</div>
+          </div>
+          <div class="summary-item-price">₹${(item.price * item.qty).toFixed(0)}</div>
         </div>
-        <div class="summary-item-price">₹${item.price * item.qty}</div>
-      </div>
-    `).join('') : `<div style="text-align:center;color:var(--text3);padding:20px 0">🛒 Your cart is empty</div>`;
+      `).join('');
+    }
     updateTotals();
   }
 
   function updateTotals() {
     const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const tax = Math.round(subtotal * 0.05);
-    const fee = subtotal >= 500 ? 0 : DELIVERY_FEE;
-    const grand = subtotal + fee + tax - promoDiscount;
-    document.getElementById('subtotal').textContent = '₹' + subtotal;
-    document.getElementById('delivery-fee').textContent = subtotal >= 500 ? 'FREE 🎉' : '₹' + DELIVERY_FEE;
-    document.getElementById('tax-val').textContent = '₹' + tax;
-    document.getElementById('grand-total').textContent = '₹' + grand;
+    const tax      = Math.round(subtotal * 0.05);
+    const fee      = subtotal >= 500 ? 0 : DELIVERY_FEE;
+    const grand    = subtotal + fee + tax - promoDiscount;
+    document.getElementById('subtotal').textContent      = '₹' + subtotal.toFixed(0);
+    document.getElementById('delivery-fee').textContent  = subtotal >= 500 ? 'FREE 🎉' : '₹' + DELIVERY_FEE;
+    document.getElementById('tax-val').textContent       = '₹' + tax;
+    document.getElementById('grand-total').textContent   = '₹' + grand.toFixed(0);
   }
 
   function applyPromo() {
-    const code = document.getElementById('promo-code').value.trim().toUpperCase();
+    const code   = document.getElementById('promo-code').value.trim().toUpperCase();
     const promos = { 'SWADESH10': 10, 'WELCOME20': 20, 'FIRST50': 50 };
     if (promos[code]) {
       const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      promoDiscount = Math.round(subtotal * promos[code] / 100);
+      promoDiscount  = Math.round(subtotal * promos[code] / 100);
       document.getElementById('discount-row').style.display = 'flex';
-      document.getElementById('discount-val').textContent = '-₹' + promoDiscount;
+      document.getElementById('discount-val').textContent   = '-₹' + promoDiscount;
       updateTotals();
       alert('🎉 Promo applied! You saved ₹' + promoDiscount);
     } else {
@@ -447,7 +474,7 @@
     el.classList.add('selected');
     document.getElementById('upi-wrap').classList.remove('show');
     document.getElementById('card-fields').classList.remove('show');
-    if (type === 'upi') document.getElementById('upi-wrap').classList.add('show');
+    if (type === 'upi')  document.getElementById('upi-wrap').classList.add('show');
     if (type === 'card') document.getElementById('card-fields').classList.add('show');
   }
 
@@ -462,16 +489,18 @@
   }
 
   function placeOrder() {
-    const fname = document.getElementById('fname').value.trim();
-    const phone = document.getElementById('phone').value.trim();
+    if (!cart.length) { alert('Your cart is empty!'); return; }
+
+    const fname   = document.getElementById('fname').value.trim();
+    const phone   = document.getElementById('phone').value.trim();
     const address = document.getElementById('address').value.trim();
-    const city = document.getElementById('city').value.trim();
+    const city    = document.getElementById('city').value.trim();
     const pincode = document.getElementById('pincode').value.trim();
 
     if (!fname || !phone || !address || !city || !pincode) {
       alert('Please fill in all delivery address fields.'); return;
     }
-    if (pincode.length !== 6) {
+    if (pincode.length !== 6 || !/^\d{6}$/.test(pincode)) {
       alert('Please enter a valid 6-digit pincode.'); return;
     }
 
@@ -491,7 +520,12 @@
     document.getElementById('success-order-id').textContent = 'Order #' + orderId;
     document.getElementById('success-overlay').classList.add('show');
 
-    // Send to backend
+    // Build backend payload — items keep all original fields
+    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const tax      = Math.round(subtotal * 0.05);
+    const fee      = subtotal >= 500 ? 0 : DELIVERY_FEE;
+    const total    = subtotal + fee + tax - promoDiscount;
+
     const token = localStorage.getItem('token');
     if (token) {
       fetch('http://localhost:5000/api/orders', {
@@ -499,11 +533,11 @@
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify({
           items: cart,
-          address: { fname, phone, address, city, pincode },
-          paymentMethod: payment,
-          total: document.getElementById('grand-total').textContent
+          deliveryAddress: { line1: address, city, pincode },
+          paymentMethod:   payment.toUpperCase(),
+          subtotal, deliveryFee: fee, total, discount: promoDiscount,
         })
-      }).catch(err => console.log('Order save error:', err));
+      }).catch(err => console.warn('Order save error:', err));
     }
   }
 
